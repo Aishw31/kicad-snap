@@ -32,15 +32,11 @@ layout:
 
 apps:
   kicad:
-    command: usr/bin/kicad
+    command: usr/bin/launcher.sh $SNAP/usr/bin/kicad
     extensions: [gnome]
     environment: &kicad_env
       LD_LIBRARY_PATH: $SNAP/gnome-platform/usr/lib/$CRAFT_ARCH_TRIPLET:$SNAP/gnome-platform/usr/lib:${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET:$SNAP/usr/lib
       PYTHONPATH: $SNAP/usr/local/lib/python3.10/dist-packages${PYTHONPATH:+:$PYTHONPATH}
-      # Versions 7.90.x and later seems to not work correctly under Wayland
-      # (you have to cover the main window with another window, and uncover it again, for it to refresh)
-      # If you build "master" branch, uncomment this
-      GDK_BACKEND: x11
     desktop: usr/share/applications/org.kicad.kicad.desktop
     plugs: &kicad_plugs
       - home
@@ -49,35 +45,35 @@ apps:
       - opengl
 
   eeschema:
-    command: usr/bin/eeschema
+    command: usr/bin/launcher.sh $SNAP/usr/bin/eeschema
     extensions: [gnome]
     environment: *kicad_env
     desktop: usr/share/applications/org.kicad.eeschema.desktop
     plugs: *kicad_plugs
 
   gerbview:
-    command: usr/bin/gerbview
+    command: usr/bin/launcher.sh $SNAP/usr/bin/gerbview
     extensions: [gnome]
     environment: *kicad_env
     desktop: usr/share/applications/org.kicad.gerbview.desktop
     plugs: *kicad_plugs
 
   bitmap2component:
-    command: usr/bin/bitmap2component
+    command: usr/bin/launcher.sh $SNAP/usr/bin/bitmap2component
     extensions: [gnome]
     environment: *kicad_env
     desktop: usr/share/applications/org.kicad.bitmap2component.desktop
     plugs: *kicad_plugs
 
   pcbcalculator:
-    command: usr/bin/pcb_calculator
+    command: usr/bin/launcher.sh $SNAP/usr/bin/pcb_calculator
     extensions: [gnome]
     environment: *kicad_env
     desktop: usr/share/applications/org.kicad.pcbcalculator.desktop
     plugs: *kicad_plugs
 
   pcbnew:
-    command: usr/bin/pcbnew
+    command: usr/bin/launcher.sh $SNAP/usr/bin/pcbnew
     extensions: [gnome]
     environment: *kicad_env
     desktop: usr/share/applications/org.kicad.pcbnew.desktop
@@ -142,7 +138,7 @@ parts:
       patch -p1 < $CRAFT_PROJECT_DIR/patches/kicad.diff
       # the ISNAN patch is only required for 7.0.6 version
       #patch -p1 < $CRAFT_PROJECT_DIR/patches/kicad_isnan.diff
-      craftctl set version="$(git describe --tags --abbrev=0)"
+      craftctl set version="master"
     build-snaps: [core22, gtk-common-themes, gnome-42-2204]
     override-build: |
       $CRAFT_PROJECT_DIR/snapbuildtools/remove_common.py core22 gtk-common-themes gnome-42-2204
@@ -231,3 +227,11 @@ parts:
     cmake-parameters:
       - -DCMAKE_INSTALL_PREFIX=/usr
     source-tag: *KIKAD_VERSION
+
+  scripts:
+    after: [kicad]
+    plugin: nil
+    override-build: |
+      mkdir -p $CRAFT_PART_INSTALL/usr/bin/
+      cp $CRAFT_PROJECT_DIR/scripts/launcher.sh $CRAFT_PART_INSTALL/usr/bin/launcher.sh
+      craftctl default
