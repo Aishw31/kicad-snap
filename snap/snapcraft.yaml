@@ -1,0 +1,233 @@
+name: kicad
+base: core22
+adopt-info: kicad
+grade: stable # must be 'stable' to release into candidate/stable channels
+confinement: strict # use 'strict' once you have the right plugs and slots
+summary: Electronic schematic and PCB design software
+description: |
+  Kicad is a suite of programs for the creation of printed circuit boards.
+  It includes a schematic editor, a PCB layout tool, support tools and a
+  3D viewer to display a finished & fully populated PCB.
+  .
+  Kicad is made up of 5 main components:
+  .
+   * kicad - project manager
+   * eeschema - schematic editor
+   * pcbnew - PCB editor
+   * gerbview - GERBER viewer
+   * cvpcb - footprint selector for components
+  .
+  Libraries:
+   * Both eeschema and pcbnew have library managers and editors for their
+     components and footprints
+   * You can easily create, edit, delete and exchange library items
+   * Documentation files can be associated with components, footprints and key
+     words, allowing a fast search by function
+   * Very large libraries are available for schematic components and footprints
+   * Most components have corresponding 3D models
+
+layout:
+  /usr/share/kicad:
+    bind: $SNAP/usr/share/kicad
+
+apps:
+  kicad:
+    command: usr/bin/kicad
+    extensions: [gnome]
+    environment: &kicad_env
+      LD_LIBRARY_PATH: $SNAP/gnome-platform/usr/lib/$CRAFT_ARCH_TRIPLET:$SNAP/gnome-platform/usr/lib:${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET:$SNAP/usr/lib
+      PYTHONPATH: $SNAP/usr/local/lib/python3.10/dist-packages${PYTHONPATH:+:$PYTHONPATH}
+      # Versions 7.90.x and later seems to not work correctly under Wayland
+      # (you have to cover the main window with another window, and uncover it again, for it to refresh)
+      # If you build "master" branch, uncomment this
+      GDK_BACKEND: x11
+    desktop: usr/share/applications/org.kicad.kicad.desktop
+    plugs: &kicad_plugs
+      - home
+      - network
+      - removable-media
+      - opengl
+
+  eeschema:
+    command: usr/bin/eeschema
+    extensions: [gnome]
+    environment: *kicad_env
+    desktop: usr/share/applications/org.kicad.eeschema.desktop
+    plugs: *kicad_plugs
+
+  gerbview:
+    command: usr/bin/gerbview
+    extensions: [gnome]
+    environment: *kicad_env
+    desktop: usr/share/applications/org.kicad.gerbview.desktop
+    plugs: *kicad_plugs
+
+  bitmap2component:
+    command: usr/bin/bitmap2component
+    extensions: [gnome]
+    environment: *kicad_env
+    desktop: usr/share/applications/org.kicad.bitmap2component.desktop
+    plugs: *kicad_plugs
+
+  pcbcalculator:
+    command: usr/bin/pcb_calculator
+    extensions: [gnome]
+    environment: *kicad_env
+    desktop: usr/share/applications/org.kicad.pcbcalculator.desktop
+    plugs: *kicad_plugs
+
+  pcbnew:
+    command: usr/bin/pcbnew
+    extensions: [gnome]
+    environment: *kicad_env
+    desktop: usr/share/applications/org.kicad.pcbnew.desktop
+    plugs: *kicad_plugs
+
+parts:
+  snapbuildtools:
+    source: https://github.com/sergio-costas/snap-build-tools.git
+    source-depth: 1
+    plugin: nil
+    override-pull: |
+      craftctl default
+      $CRAFT_PART_SRC/install
+
+  wxwidgets:
+    after: [snapbuildtools]
+    source: https://github.com/wxWidgets/wxWidgets.git
+    plugin: nil
+    source-tag: 'v3.2.2.1'
+    override-build: |
+      cp -p /usr/share/automake-*/config.{sub,guess} .
+      autoconf -f -B build/autoconf_prepend-include
+      ./configure --with-opengl --enable-glcanvasegl --prefix=/usr
+      make -j$(nproc)
+      make install
+      make install DESTDIR=$CRAFT_PART_INSTALL
+    build-packages:
+      - automake
+
+  wxpython:
+    after: [wxwidgets]
+    plugin: nil
+    build-environment:
+      - LD_LIBRARY_PATH: /snap/gnome-42-2204-sdk/current/usr/lib/$CRAFT_ARCH_TRIPLET${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+      - WXPYTHON_BUILD_ARGS: --use_syswx --nodoc
+    override-build: |
+      python3 -m pip install --verbose --prefix=${CRAFT_PART_INSTALL}/usr wxpython
+
+  kicad:
+    after: [wxpython]
+    source: https://gitlab.com/kicad/code/kicad.git
+# change this to the specific tag that you want to build,
+# or to 'master' to build the development version (it is reused for templates,
+# footprints, packages3d and symbols repositories).
+# But check the GDK_BACKEND environment variable if you build 'master'.
+    source-tag: 'master'
+    plugin: cmake
+    cmake-generator: Ninja
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/usr
+      - -DCAIRO_INCLUDE_DIR=/snap/gnome-42-2204-sdk/current/usr/include/cairo
+      - -DPIXMAN_INCLUDE_DIR=/snap/gnome-42-2204-sdk/current/usr/include/pixman-1
+      - -DFontconfig_INCLUDE_DIRS=/snap/gnome-42-2204-sdk/current/usr/include
+      - -DwxWidgets_INCLUDE_DIRS=$CRAFT_STAGE/usr/include/wx-3.2
+      - -DKICAD_SCRIPTING_WXPYTHON=ON
+      - -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      - -DKICAD_BUILD_QA_TESTS=OFF
+      - -DKICAD_BUILD_I18N=ON
+      - -DKICAD_USE_EGL=ON
+    override-pull: |
+      craftctl default
+      patch -p1 < $CRAFT_PROJECT_DIR/patches/kicad.diff
+      # the ISNAN patch is only required for 7.0.6 version
+      #patch -p1 < $CRAFT_PROJECT_DIR/patches/kicad_isnan.diff
+      craftctl set version="$(git describe --tags --abbrev=0)"
+    build-snaps: [core22, gtk-common-themes, gnome-42-2204]
+    override-build: |
+      $CRAFT_PROJECT_DIR/snapbuildtools/remove_common.py core22 gtk-common-themes gnome-42-2204
+      craftctl default
+    override-stage: |
+      mkdir -p $CRAFT_PART_INSTALL/meta/gui/
+      for NAME in kicad eeschema gerbview bitmap2component pcbcalculator pcbnew; do
+        sed -i "s|Icon=${NAME}|Icon=\${SNAP}/meta/gui/${NAME}.svg|g" $CRAFT_PART_INSTALL/usr/share/applications/org.kicad.${NAME}.desktop
+        cp $CRAFT_PART_INSTALL/usr/share/icons/hicolor/scalable/apps/${NAME}.svg $CRAFT_PART_INSTALL/meta/gui/
+      done
+      craftctl default
+    build-environment:
+      - PKG_CONFIG_PATH: $CRAFT_STAGE/usr/lib/pkg${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}
+      - LD_LIBRARY_PATH: /snap/gnome-42-2204-sdk/current/usr/lib/$CRAFT_ARCH_TRIPLET${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+      - LDFLAGS: -L/snap/gnome-42-2204-sdk/current/usr/lib/$CRAFT_ARCH_TRIPLET
+      - PYTHONPATH: $CRAFT_STAGE/usr/local/lib/python3.10/dist-packages${PYTHONPATH:+:$PYTHONPATH}
+    build-packages:
+      - glew-utils
+      - libopengl-dev
+      - libglx-dev
+      - mesa-common-dev
+      - libglew-dev
+      - libglm-dev
+      - zlib1g-dev
+      - libgle3-dev
+      - libgles2-mesa-dev
+      - libgles-dev
+      - libboost-dev
+      - libboost-locale-dev
+      - libboost-test-dev
+      - libfreetype-dev
+      - libngspice0-dev
+      - libocct-ocaf-dev
+      - libocct-data-exchange-dev
+      - swig4.0
+      - libpython3-dev
+      - python3-setuptools
+      - python3-pip
+      - unixodbc-dev
+    stage-packages:
+      - libodbc2
+      - unixodbc
+      - libglew2.2
+      - libfreeimage3
+      - libopengl0
+      - libgle3
+      - libgles2
+      - libgles2-mesa
+      - libglx0
+      - libglew2.2
+      - libraw20
+      - libtbb2
+      - libocct-modeling-algorithms-7.5
+      - libocct-foundation-7.5
+      - libocct-data-exchange-7.5
+      - libocct-ocaf-7.5
+
+  templates:
+    after: [kicad]
+    source: https://gitlab.com/kicad/libraries/kicad-templates.git
+    plugin: cmake
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/usr
+    source-tag: &KIKAD_VERSION "master"
+
+  footprints:
+    after: [kicad]
+    source: https://gitlab.com/kicad/libraries/kicad-footprints.git
+    plugin: cmake
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/usr
+    source-tag: *KIKAD_VERSION
+
+  packages3d:
+    after: [kicad]
+    source: https://gitlab.com/kicad/libraries/kicad-packages3D.git
+    plugin: cmake
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/usr
+    source-tag: *KIKAD_VERSION
+
+  symbols:
+    after: [kicad]
+    source: https://gitlab.com/kicad/libraries/kicad-symbols.git
+    plugin: cmake
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/usr
+    source-tag: *KIKAD_VERSION
