@@ -10,7 +10,7 @@ The *candidate* branch builds a Snap for the last RC version of Kicad.
 
 The *beta* branch builds the tip of the current stable branch of Kicad.
 
-The *main* branch builds the code from the *master* branch.
+The *master* branch builds the code from the *master* branch.
 
 ## Building the Snap
 
