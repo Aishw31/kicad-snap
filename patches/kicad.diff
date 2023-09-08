@@ -1,12 +1,11 @@
 diff --git a/common/CMakeLists.txt b/common/CMakeLists.txt
-index 983cc84a02..fcd3abb3c4 100644
+index d5baf2a915..ad393915d9 100644
 --- a/common/CMakeLists.txt
 +++ b/common/CMakeLists.txt
-@@ -508,6 +508,7 @@ target_include_directories( common
+@@ -535,6 +535,7 @@ target_include_directories( common
      PUBLIC
          .
          ${CMAKE_BINARY_DIR}
 +        ${Fontconfig_INCLUDE_DIRS}
-         $<TARGET_PROPERTY:thread-pool,INTERFACE_INCLUDE_DIRECTORIES>
          $<TARGET_PROPERTY:argparse::argparse,INTERFACE_INCLUDE_DIRECTORIES>
      )
