@@ -136,8 +136,6 @@ parts:
     override-pull: |
       craftctl default
       patch -p1 < $CRAFT_PROJECT_DIR/patches/kicad.diff
-      # the ISNAN patch is only required for 7.0.6 version
-      #patch -p1 < $CRAFT_PROJECT_DIR/patches/kicad_isnan.diff
       craftctl set version="master"
     build-snaps: [core22, gtk-common-themes, gnome-42-2204]
     override-build: |

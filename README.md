@@ -35,7 +35,7 @@ first, before rebuilding the snap. You can do that with
 
 Just run
 
-    snap install --dangerous *name-of-built-the-snap-file.snap*
+    sudo snap install --dangerous *name-of-built-the-snap-file.snap*
 
 The *dangerous* parameter is required because you are installing it from your
 local disk, without digital signatures. Installing it from the snap store doesn't
