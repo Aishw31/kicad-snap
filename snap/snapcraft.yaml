@@ -102,6 +102,8 @@ parts:
       make install DESTDIR=$CRAFT_PART_INSTALL
     build-packages:
       - automake
+    prime:
+      - -usr/bin/wx-config
 
   wxpython:
     after: [wxwidgets]
