@@ -137,7 +137,6 @@ parts:
       - -DKICAD_USE_EGL=ON
     override-pull: |
       craftctl default
-      patch -p1 < $CRAFT_PROJECT_DIR/patches/kicad.diff
       craftctl set version="master"
     build-snaps: [core22, gtk-common-themes, gnome-42-2204]
     override-build: |
