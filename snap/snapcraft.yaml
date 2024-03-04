@@ -92,7 +92,7 @@ parts:
     after: [snapbuildtools]
     source: https://github.com/wxWidgets/wxWidgets.git
     plugin: nil
-    source-tag: 'v3.2.2.1'
+    source-tag: 'v3.2.4'
     override-build: |
       cp -p /usr/share/automake-*/config.{sub,guess} .
       autoconf -f -B build/autoconf_prepend-include
