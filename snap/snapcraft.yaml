@@ -44,6 +44,12 @@ apps:
       - removable-media
       - opengl
 
+  kicad-cli:
+    command: usr/bin/launcher.sh $SNAP/usr/bin/kicad-cli
+    extensions: [gnome]
+    environment: *kicad_env
+    plugs: *kicad_plugs
+
   eeschema:
     command: usr/bin/launcher.sh $SNAP/usr/bin/eeschema
     extensions: [gnome]
@@ -121,7 +127,7 @@ parts:
 # or to 'master' to build the development version (it is reused for templates,
 # footprints, packages3d and symbols repositories).
 # But check the GDK_BACKEND environment variable if you build 'master'.
-    source-tag: '8.0.0'
+    source-tag: 'master'
     plugin: cmake
     cmake-generator: Ninja
     cmake-parameters:
@@ -137,7 +143,7 @@ parts:
       - -DKICAD_USE_EGL=ON
     override-pull: |
       craftctl default
-      craftctl set version="8.0.0"
+      craftctl set version="master"
     build-snaps: [core22, gtk-common-themes, gnome-42-2204]
     override-build: |
       $CRAFT_PROJECT_DIR/snapbuildtools/remove_common.py core22 gtk-common-themes gnome-42-2204
@@ -203,7 +209,7 @@ parts:
     plugin: cmake
     cmake-parameters:
       - -DCMAKE_INSTALL_PREFIX=/usr
-    source-tag: &KIKAD_VERSION "8.0.0"
+    source-tag: &KIKAD_VERSION "master"
 
   footprints:
     after: [kicad]
