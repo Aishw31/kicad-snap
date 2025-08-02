@@ -84,7 +84,7 @@ apps:
     environment: *kicad_env
     desktop: usr/share/applications/org.kicad.pcbnew.desktop
     plugs: *kicad_plugs
-
+  
 parts:
   snapbuildtools:
     source: https://github.com/sergio-costas/snap-build-tools.git
@@ -98,7 +98,7 @@ parts:
     after: [snapbuildtools]
     source: https://github.com/wxWidgets/wxWidgets.git
     plugin: nil
-    source-tag: 'v3.2.4'
+    source-tag: 'v3.2.7'
     override-build: |
       cp -p /usr/share/automake-*/config.{sub,guess} .
       autoconf -f -B build/autoconf_prepend-include
@@ -118,6 +118,11 @@ parts:
       - LD_LIBRARY_PATH: /snap/gnome-42-2204-sdk/current/usr/lib/$CRAFT_ARCH_TRIPLET${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
       - WXPYTHON_BUILD_ARGS: --use_syswx --nodoc
     override-build: |
+      python3 -m pip install --upgrade pip
+      python3 -m pip install --upgrade --force-reinstall --no-cache-dir setuptools==58.2.0
+      python3 -m pip install --upgrade --force-reinstall --no-cache-dir wheel==0.42.0
+      python3 -c "import wheel.bdist_wheel; print('bdist_wheel module found')"
+      export PYTHONPATH=${CRAFT_PART_INSTALL}/usr/lib/python3.10/site-packages
       python3 -m pip install --verbose --prefix=${CRAFT_PART_INSTALL}/usr wxpython
 
   kicad:
@@ -127,7 +132,7 @@ parts:
 # or to 'master' to build the development version (it is reused for templates,
 # footprints, packages3d and symbols repositories).
 # But check the GDK_BACKEND environment variable if you build 'master'.
-    source-tag: 'master'
+    source-tag: '6.0.0'
     plugin: cmake
     cmake-generator: Ninja
     cmake-parameters:
@@ -184,6 +189,13 @@ parts:
       - python3-setuptools
       - python3-pip
       - unixodbc-dev
+      - libboost-dev
+      - libboost-locale-dev
+      - libboost-test-dev
+      - libboost-filesystem-dev
+      - libboost-system-dev
+      - libboost-thread-dev
+      - libboost-program-options-dev
     stage-packages:
       - libgit2-1.1
       - libodbc2
